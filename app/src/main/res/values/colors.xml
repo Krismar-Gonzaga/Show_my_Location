@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Basic Colors -->
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- App Theme Colors -->
+    <color name="primary">#FF2196F3</color>
+    <color name="primary_dark">#FF1976D2</color>
+    <color name="background">#FFF5F5F5</color>
+
+    <!-- Material Colors -->
+    <color name="green_500">#FF4CAF50</color>
+    <color name="red_500">#FFF44336</color>
+    <color name="blue_500">#FF2196F3</color>
+
+    <!-- Gray Scale -->
+    <color name="gray_200">#FFEEEEEE</color>
+    <color name="gray_500">#FF9E9E9E</color>
+    <color name="gray_700">#FF616161</color>
+
+<!--    Night Theme-->
+
+    <!-- Background colors -->
+    <color name="background_dark">#FF121212</color>
+    <color name="surface_dark">#FF1E1E1E</color>
+    <color name="surface_variant_dark">#FF2D2D2D</color>
+
+    <!-- Primary colors -->
+
+    <color name="primary_dark_variant">#FF3700B3</color>
+    <color name="on_primary_dark">#FF000000</color>
+
+    <!-- Secondary colors -->
+    <color name="secondary_dark">#FF03DAC5</color>
+    <color name="secondary_dark_variant">#FF018786</color>
+    <color name="on_secondary_dark">#FF000000</color>
+
+    <!-- Text colors -->
+    <color name="text_primary_dark">#FFFFFFFF</color>
+    <color name="text_secondary_dark">#B3FFFFFF</color>
+    <color name="text_hint_dark">#80FFFFFF</color>
+
+    <!-- Button colors for dark theme -->
+    <color name="button_primary_dark">#FFBB86FC</color>
+    <color name="button_success_dark">#FF69F0AE</color>
+    <color name="button_danger_dark">#FFFF5252</color>
+
+    <!-- Map overlay colors -->
+    <color name="map_overlay_dark">#801E1E1E</color>
+    <color name="map_text_dark">#FFFFFFFF</color>
+
+    <!-- Status colors for dark theme -->
+    <color name="error_dark">#FFFF5252</color>
+    <color name="success_dark">#FF69F0AE</color>
+    <color name="warning_dark">#FFFFB74D</color>
+    <color name="info_dark">#FF40C4FF</color>
+
+    <!-- Border and divider colors -->
+    <color name="border_dark">#FF333333</color>
+    <color name="divider_dark">#FF424242</color>
+
+    <!-- Gray scale for dark theme -->
+    <color name="gray_50_dark">#FFFAFAFA</color>
+    <color name="gray_100_dark">#FFF5F5F5</color>
+    <color name="gray_200_dark">#FFEEEEEE</color>
+    <color name="gray_300_dark">#FFE0E0E0</color>
+    <color name="gray_400_dark">#FFBDBDBD</color>
+    <color name="gray_500_dark">#FF9E9E9E</color>
+    <color name="gray_600_dark">#FF757575</color>
+    <color name="gray_700_dark">#FF616161</color>
+    <color name="gray_800_dark">#FF424242</color>
+    <color name="gray_900_dark">#FF212121</color>
+
+
+
+    <!-- Light Theme Colors -->
+
+    <!-- Background colors -->
+    <color name="background_light">#FFF5F5F5</color>
+    <color name="surface_light">#FFFFFFFF</color>
+    <color name="surface_variant_light">#FFEEEEEE</color>
+
+    <!-- Primary colors -->
+    <color name="primary_light">#FF2196F3</color>
+    <color name="primary_light_variant">#FF1976D2</color>
+    <color name="on_primary_light">#FFFFFFFF</color>
+
+    <!-- Secondary colors -->
+    <color name="secondary_light">#FF03DAC5</color>
+    <color name="secondary_light_variant">#FF018786</color>
+    <color name="on_secondary_light">#FF000000</color>
+
+    <!-- Text colors -->
+    <color name="text_primary_light">#FF000000</color>
+    <color name="text_secondary_light">#FF424242</color>
+    <color name="text_hint_light">#80000000</color>
+
+    <!-- Button colors for light theme -->
+    <color name="button_primary_light">#FF2196F3</color>
+    <color name="button_success_light">#FF4CAF50</color>
+    <color name="button_danger_light">#FFF44336</color>
+
+    <!-- Map overlay colors -->
+    <color name="map_overlay_light">#80FFFFFF</color>
+    <color name="map_text_light">#FF000000</color>
+
+    <!-- Status colors for light theme -->
+    <color name="error_light">#FFF44336</color>
+    <color name="success_light">#FF4CAF50</color>
+    <color name="warning_light">#FFFF9800</color>
+    <color name="info_light">#FF2196F3</color>
+
+    <!-- Border and divider colors -->
+    <color name="border_light">#FFE0E0E0</color>
+    <color name="divider_light">#FFEEEEEE</color>
+
+    <!-- Common colors (used in both themes) -->
+
+    <color name="transparent">#00000000</color>
+
+    <!-- Material Design Colors -->
+    <color name="purple_200">#FFBB86FC</color>
+    <color name="purple_500">#FF6200EE</color>
+    <color name="purple_700">#FF3700B3</color>
+    <color name="teal_200">#FF03DAC5</color>
+    <color name="teal_700">#FF018786</color>
+</resources>
