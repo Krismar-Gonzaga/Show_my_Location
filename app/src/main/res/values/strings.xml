@@ -1,3 +1,12 @@
 <resources>
-    <string name="app_name">Location Tracker</string>
+    <string name="app_name">Show My Location</string>
+    <string name="app_description">Get your current location with precise coordinates</string>
+    <string name="location_icon">Location icon</string>
+    <string name="current_location">Current Location</string>
+    <string name="latitude">Latitude:</string>
+    <string name="longitude">Longitude:</string>
+    <string name="address">Address:</string>
+    <string name="not_available">Not available</string>
+    <string name="get_my_location">GET MY LOCATION</string>
+    <string name="refresh_location">REFRESH LOCATION</string>
 </resources>
