@@ -18,6 +18,7 @@ import android.location.LocationManager;
 import android.os.Bundle;
 import android.os.Looper;
 import android.provider.Settings;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.Window;
@@ -56,6 +57,12 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
     private static final int LOCATION_PERMISSION_REQUEST_CODE = 1;
     private static final String PREFS_NAME = "PinnedLocationsPrefs";
     private static final String KEY_LOCATIONS = "PinnedLocations";
+
+    // Variables for edit mode
+    private boolean isEditMode = false;
+    private LocationObject locationToEdit;
+    private String originalLocationName;
+    private LocationObject originalLocationState;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -105,10 +112,24 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
     public void onMapReady(GoogleMap googleMap) {
         mMap = googleMap;
 
-        // Check both location services AND permissions
-        checkLocationAndPermissions();
+        // Set map click listener first
+        mMap.setOnMapClickListener(this::handleMapClick);
+
+        // Load pinned locations
         loadPinnedLocations();
-        mMap.setOnMapClickListener(this::showAddMarkerDialog);
+
+        // Check permissions and location services
+        checkLocationAndPermissions();
+    }
+
+    private void handleMapClick(LatLng latLng) {
+        if (isEditMode) {
+            // In edit mode - update the location coordinates
+            showEditLocationNameDialog(latLng);
+        } else {
+            // In normal mode - add new marker
+            showAddMarkerDialog(latLng);
+        }
     }
 
     private void checkLocationAndPermissions() {
@@ -131,11 +152,18 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
         return isGpsEnabled || isNetworkEnabled;
     }
 
-    private boolean hasLocationPermissions() {
+    private boolean hasFineLocationPermission() {
         return ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-                == PackageManager.PERMISSION_GRANTED &&
-                ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
-                        == PackageManager.PERMISSION_GRANTED;
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private boolean hasCoarseLocationPermission() {
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private boolean hasLocationPermissions() {
+        return hasFineLocationPermission() || hasCoarseLocationPermission();
     }
 
     private void requestLocationPermissions() {
@@ -148,52 +176,62 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
     }
 
     private void enableMyLocationFeatures() {
-        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-                == PackageManager.PERMISSION_GRANTED) {
+        if (!hasLocationPermissions()) {
+            return;
+        }
 
-            // CRITICAL: Enable both My Location layer AND the button
+        try {
+            // Enable My Location layer
             mMap.setMyLocationEnabled(true);
-            mMap.getUiSettings().setMyLocationButtonEnabled(true); // This enables the button!
 
-            // Optional: Configure other UI settings
+            // Enable the My Location button
+            mMap.getUiSettings().setMyLocationButtonEnabled(true);
+
+            // Configure other UI settings
             mMap.getUiSettings().setZoomControlsEnabled(true);
             mMap.getUiSettings().setCompassEnabled(true);
 
             // Get and show current location
             getCurrentLocation();
+
+        } catch (SecurityException e) {
+            Log.e("MapsActivity", "SecurityException: " + e.getMessage());
+            Toast.makeText(this, "Location permission error", Toast.LENGTH_SHORT).show();
         }
     }
 
     private void getCurrentLocation() {
-        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-                != PackageManager.PERMISSION_GRANTED) {
+        if (!hasLocationPermissions()) {
+            Log.d("MapsActivity", "Permission not granted for location");
             return;
         }
+
+        Log.d("MapsActivity", "Attempting to get current location...");
 
         // Try to get last known location first (fast but might be null)
         fusedLocationClient.getLastLocation()
                 .addOnSuccessListener(this, location -> {
                     if (location != null) {
-                        // Success - we have a location
+                        Log.d("MapsActivity", "Location found: " + location.getLatitude() + ", " + location.getLongitude());
                         LatLng currentLocation = new LatLng(location.getLatitude(), location.getLongitude());
                         mMap.addMarker(new MarkerOptions().position(currentLocation).title("You are here"));
                         mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(currentLocation, 16));
                         Toast.makeText(this, "Location found!", Toast.LENGTH_SHORT).show();
                     } else {
-                        // Last location is null, request new location
+                        Log.d("MapsActivity", "Last location is null, requesting new location");
                         Toast.makeText(this, "Getting your location...", Toast.LENGTH_SHORT).show();
                         requestNewLocation();
                     }
                 })
                 .addOnFailureListener(this, e -> {
+                    Log.e("MapsActivity", "Failed to get location: " + e.getMessage());
                     Toast.makeText(this, "Failed to get location: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                     requestNewLocation();
                 });
     }
 
     private void requestNewLocation() {
-        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-                != PackageManager.PERMISSION_GRANTED) {
+        if (!hasFineLocationPermission()) {
             return;
         }
 
@@ -239,9 +277,11 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
         if (requestCode == LOCATION_PERMISSION_REQUEST_CODE) {
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 // Permission granted, now enable location features
-                enableMyLocationFeatures();
+                if (mMap != null) {
+                    enableMyLocationFeatures();
+                }
             } else {
-                Toast.makeText(this, "Location permission denied", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "Location permission denied - cannot show your location", Toast.LENGTH_LONG).show();
             }
         }
     }
@@ -331,14 +371,198 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
         }
     }
 
-    public ArrayList<LocationObject> getAllLocation(){
+    public boolean deleteLocation(LocationObject deleteLocation) {
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-        String savedData = prefs.getString(KEY_LOCATIONS,"[]");
+        String saveData = prefs.getString(KEY_LOCATIONS, "[]");
+
+        try {
+            JSONArray jsonArray = new JSONArray(saveData);
+            JSONArray newJsonArray = new JSONArray();
+            boolean found = false;
+
+            for (int index = 0; index < jsonArray.length(); index++) {
+                JSONObject location = jsonArray.getJSONObject(index);
+                String locationName = location.getString("name");
+                double latitude = location.getDouble("latitude");
+                double longitude = location.getDouble("longitude");
+
+                // Check if this is NOT the location to delete
+                if (!(locationName.equals(deleteLocation.getLocation_Name()) &&
+                        Math.abs(latitude - deleteLocation.getLatitude()) < 0.000001 &&
+                        Math.abs(longitude - deleteLocation.getLongitude()) < 0.000001)) {
+
+                    // Keep this location
+                    newJsonArray.put(location);
+                } else {
+                    found = true;
+                }
+            }
+
+            if (found) {
+                // Save the updated array (without the deleted location)
+                prefs.edit().putString(KEY_LOCATIONS, newJsonArray.toString()).apply();
+
+                // Refresh the map
+                refreshMapMarkers();
+
+                Toast.makeText(this, "Location '" + deleteLocation.getLocation_Name() + "' deleted successfully", Toast.LENGTH_SHORT).show();
+                return true;
+            } else {
+                Toast.makeText(this, "Location '" + deleteLocation.getLocation_Name() + "' not found!", Toast.LENGTH_SHORT).show();
+                return false;
+            }
+
+        } catch (JSONException e) {
+            e.printStackTrace();
+            Toast.makeText(this, "Error deleting location: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            return false;
+        }
+    }
+
+    private void refreshMapMarkers() {
+        mMap.clear();
+        loadPinnedLocations();
+
+        // Re-enable location features if permissions are granted
+        if (hasLocationPermissions()) {
+            enableMyLocationFeatures();
+        }
+    }
+
+    public boolean editLocation(LocationObject currentLocation, String newName, double newLatitude, double newLongitude) {
+        SharedPreferences Prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        String savedData = Prefs.getString(KEY_LOCATIONS, "[]");
+
+        try {
+            JSONArray jsonArray = new JSONArray(savedData);
+
+            for (int index = 0; index < jsonArray.length(); index++) {
+                JSONObject location = jsonArray.getJSONObject(index);
+
+                String locationName = location.getString("name");
+                double latitude = location.getDouble("latitude");
+                double longitude = location.getDouble("longitude");
+
+                if (locationName.equals(currentLocation.getLocation_Name()) &&
+                        Math.abs(latitude - currentLocation.getLatitude()) < 0.000001 &&
+                        Math.abs(longitude - currentLocation.getLongitude()) < 0.000001) {
+
+                    // Update the location data
+                    location.put("name", newName);
+                    location.put("latitude", newLatitude);
+                    location.put("longitude", newLongitude);
+
+                    // Save the updated array
+                    Prefs.edit().putString(KEY_LOCATIONS, jsonArray.toString()).apply();
+
+                    // Refresh the map
+                    refreshMapMarkers();
+
+                    Toast.makeText(this, "Location updated successfully", Toast.LENGTH_SHORT).show();
+                    return true;
+                }
+            }
+
+        } catch (JSONException e) {
+            e.printStackTrace();
+            Toast.makeText(this, "Error updating location: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
+        return false;
+    }
+
+    // Start edit mode - user will click on map to select new location
+    public void startEditLocationMode(LocationObject location) {
+        isEditMode = true;
+        locationToEdit = location;
+        originalLocationName = location.getLocation_Name();
+
+        // Save original state for undo
+        originalLocationState = new LocationObject(
+                location.getLocation_Name(),
+                location.getLongitude(),
+                location.getLatitude()
+        );
+
+        // Visual feedback
+        Toast.makeText(this, "✏️ Editing: " + originalLocationName + " - Tap new location", Toast.LENGTH_LONG).show();
+
+        // Optional: Move camera to current location for reference
+        LatLng currentPos = new LatLng(location.getLatitude(), location.getLongitude());
+        mMap.animateCamera(CameraUpdateFactory.newLatLngZoom(currentPos, 15f));
+    }
+
+    // Show dialog to confirm or change name when new location is selected
+    private void showEditLocationNameDialog(LatLng newLatLng) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Update Location");
+        builder.setMessage("Confirm or change the location name for the new position:");
+
+        final EditText input = new EditText(this);
+        input.setText(originalLocationName);
+        input.setTextColor(ContextCompat.getColor(this, R.color.text_secondary_dark));
+        input.setHintTextColor(ContextCompat.getColor(this, R.color.text_hint_dark));
+
+        int padding = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 16, getResources().getDisplayMetrics());
+        input.setPadding(padding, padding, padding, padding);
+
+        builder.setView(input);
+
+        builder.setPositiveButton("UPDATE", (dialog, which) -> {
+            String newName = input.getText().toString().trim();
+            if (!newName.isEmpty()) {
+                // Update the location with new coordinates and possibly new name
+                if (editLocation(locationToEdit, newName, newLatLng.latitude, newLatLng.longitude)) {
+                    // Exit edit mode
+                    exitEditMode();
+                }
+            } else {
+                Toast.makeText(this, "Please enter a name", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        builder.setNegativeButton("CANCEL", (dialog, which) -> {
+            exitEditMode();
+            dialog.cancel();
+        });
+
+        AlertDialog dialog = builder.create();
+        dialog.show();
+
+        Button positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        Button negativeButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+
+        if (positiveButton != null) {
+            positiveButton.setTextColor(ContextCompat.getColor(this, R.color.button_success_light));
+            positiveButton.setAllCaps(true);
+        }
+
+        if (negativeButton != null) {
+            negativeButton.setTextColor(ContextCompat.getColor(this, R.color.red_500));
+            negativeButton.setAllCaps(true);
+        }
+
+        input.requestFocus();
+        input.selectAll();
+        dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+    }
+
+    // Exit edit mode
+    private void exitEditMode() {
+        isEditMode = false;
+        locationToEdit = null;
+        originalLocationName = null;
+        originalLocationState = null;
+        Toast.makeText(this, "Edit mode completed", Toast.LENGTH_SHORT).show();
+    }
+
+    public ArrayList<LocationObject> getAllLocation() {
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        String savedData = prefs.getString(KEY_LOCATIONS, "[]");
         ArrayList<LocationObject> LocationList = new ArrayList<>();
         try {
             JSONArray arrayData = new JSONArray(savedData);
 
-            for (int i = 0; i < arrayData.length(); i++){
+            for (int i = 0; i < arrayData.length(); i++) {
                 JSONObject dataObject = arrayData.getJSONObject(i);
                 String Location_Name = dataObject.getString("name");
                 double latitude = dataObject.getDouble("latitude");
@@ -348,19 +572,19 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
                 LocationList.add(Locationdata);
             }
             return LocationList;
-        } catch (JSONException e){
-            Toast.makeText(this,"Error on: " + e,Toast.LENGTH_LONG).show();
+        } catch (JSONException e) {
+            Toast.makeText(this, "Error on: " + e, Toast.LENGTH_LONG).show();
         }
         return LocationList;
     }
 
-    public void showAllLocationDialog(){
+    public void showAllLocationDialog() {
         Dialog dialog = new Dialog(this);
         dialog.setContentView(R.layout.dialog_locations);
         dialog.setCancelable(true);
 
         Window window = dialog.getWindow();
-        if (window != null){
+        if (window != null) {
             window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
         }
         RecyclerView recyclerView = dialog.findViewById(R.id.recyclerView_locations);
@@ -378,9 +602,28 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
 
             @Override
             public void onLocationDelete(LocationObject location) {
-                // Implement delete functionality
+                // Show confirmation dialog before deleting
+                new AlertDialog.Builder(MapsActivity.this)
+                        .setTitle("Delete Location")
+                        .setMessage("Are you sure you want to delete '" + location.getLocation_Name() + "'?")
+                        .setPositiveButton("DELETE", (d, which) -> {
+                            if (deleteLocation(location)) {
+                                // Refresh the dialog to show updated list
+                                dialog.dismiss();
+                                showAllLocationDialog();
+                            }
+                        })
+                        .setNegativeButton("CANCEL", null)
+                        .show();
             }
-        });
+
+            @Override
+            public void onLocationEdit(LocationObject location) {
+                // Start edit mode and close the dialog
+                startEditLocationMode(location);
+                dialog.dismiss();
+            }
+        }, this);
 
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         recyclerView.setAdapter(adapter);
@@ -395,6 +638,11 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
         // Clean up location updates
         if (locationCallback != null) {
             fusedLocationClient.removeLocationUpdates(locationCallback);
+        }
+
+        // Exit edit mode if active
+        if (isEditMode) {
+            exitEditMode();
         }
     }
 }

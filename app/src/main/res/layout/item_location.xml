@@ -1,50 +1,94 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="150dp"
+    android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:padding="16dp"
-    android:background="@color/white">
+    android:background="@color/white"
+    android:minHeight="120dp">
 
+    <!-- Location Icon -->
     <ImageView
         android:id="@+id/icon_location"
         android:layout_width="24dp"
         android:layout_height="24dp"
         android:layout_marginEnd="16dp"
+        android:layout_gravity="center_vertical"
         android:src="@drawable/ic_location" />
 
-    <RelativeLayout
-        android:layout_width="350dp"
-        android:layout_height="114dp">
+    <!-- Location Details -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_gravity="center_vertical"
+        android:orientation="vertical">
 
         <TextView
             android:id="@+id/text_location_name"
-            android:layout_width="300dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
+            android:text="Location Name"
             android:textColor="@color/black"
-            android:textSize="16sp" />
-
-        <TextView
-            android:id="@+id/Longitude"
-            android:layout_width="300dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="40dp"
-            android:layout_weight="1"
-            android:textColor="@color/black"
-            android:textSize="16sp" />
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:ellipsize="end"
+            android:maxLines="1" />
 
         <TextView
             android:id="@+id/Latitude"
-            android:layout_width="300dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginTop="80dp"
-            android:textColor="@color/black"
-            android:textSize="16sp" />
-    </RelativeLayout>
+            android:layout_marginTop="8dp"
+            android:text="Latitude: 0.000000"
+            android:textColor="@color/text_secondary_dark"
+            android:textSize="14sp"
+            android:ellipsize="end"
+            android:maxLines="1" />
 
+        <TextView
+            android:id="@+id/Longitude"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Longitude: 0.000000"
+            android:textColor="@color/text_secondary_dark"
+            android:textSize="14sp"
+            android:ellipsize="end"
+            android:maxLines="1" />
 
+    </LinearLayout>
 
+    <!-- Action Buttons -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:orientation="horizontal"
+        android:layout_marginStart="8dp">
+
+        <!-- Edit Button -->
+        <ImageButton
+            android:id="@+id/editbutton"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:src="@drawable/editicon"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Edit location"
+            android:padding="8dp" />
+
+        <!-- Delete Button -->
+        <ImageButton
+            android:id="@+id/deletebutton"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp"
+            android:src="@drawable/deleteicon"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Delete location"
+            android:padding="8dp" />
+
+    </LinearLayout>
 
 </LinearLayout>
